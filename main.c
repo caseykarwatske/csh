@@ -5,9 +5,16 @@
 #include <stdbool.h>
 #include <sys/wait.h>
 #include <signal.h>
+#include <termios.h>
+
+typedef void (*BuiltInCMD)(int, char**);
 
 void handle_input(char* input);
-bool handle_builtin(int argc, char** argv);
+
+void change_directory(int argc, char** argv);
+void exit_shell(int argc, char** argv); 
+
+BuiltInCMD select_builtin(int argc, char** argv);
 
 int main() {
     signal(SIGINT, SIG_IGN);
@@ -38,9 +45,9 @@ void handle_input(char* input) {
     }
     tokens[i] = NULL;
 
-    bool continue_handling = (i != 0) && handle_builtin(i, tokens);
+    BuiltInCMD builtin = select_builtin(i, tokens);
 
-    if (continue_handling) {
+    if (builtin == NULL) {
         int childpid = fork();
 
         if (childpid == 0) {
@@ -53,23 +60,40 @@ void handle_input(char* input) {
             waitpid(childpid, &status, 0);
         }
     }
+    else
+        builtin(i, tokens);
 }
 
-bool handle_builtin(int argc, char** argv) {
-    if (strcmp(argv[0], "cd") == 0) {
-        chdir(argv[1]);
-
-        return false;
+void change_directory(int argc, char** argv) {
+    if (!(argc == 2))
+        fprintf(stderr, "cd: required 1 argument, got %d\n", argc - 1);
+    else {
+        int status = chdir(argv[1]);
+        if (status == -1)
+            perror("cd");
     }
-    else if (strcmp(argv[0], "exit") == 0) {
-        if (argc == 1)
-            exit(0);
+}
 
+void exit_shell(int argc, char** argv) {
+    if (argc == 1)
+        exit(0);
+    if (argc == 2) {
         int exit_code;
-        sscanf(argv[1], "%d", &exit_code);
-
-        exit(exit_code);
+        int matches = sscanf(argv[1], "%d", &exit_code);
+        if (matches != 1)
+            fprintf(stderr, "exit: error parsing argument \"%s\", need int\n", argv[1]);
+        else
+            exit(exit_code);
     }
+    if (argc >= 3)
+        fprintf(stderr, "exit: required 1 argument, got %d\n", argc - 1);
+}
 
-    return true;
+BuiltInCMD select_builtin(int argc, char** argv) {
+    if (strcmp(argv[0], "cd") == 0)
+        return change_directory;
+    else if (strcmp(argv[0], "exit") == 0)
+        return exit_shell;
+
+    return NULL;
 }
