@@ -132,8 +132,11 @@ Token next_token(Lexer* lex) {
             // syntax error if lex->curor == lex->input_size here
         } else if (lex->input[lex->cursor] == '\"') {
             next.type = TOKEN_DQUOTE;
-            while (lex->cursor < lex->input_size && lex->input[lex->cursor] != '\"')
+            while (lex->cursor < lex->input_size && lex->input[lex->cursor] != '\"') {
+                if (lex->input[lex->cursor] == '\\' && lex->input[lex->cursor] == '"')
+                    lex->cursor++;
                 lex->cursor++;
+            }
         }
 
         lex->cursor++;
