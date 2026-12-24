@@ -23,6 +23,11 @@ Token next_token(Lexer* lex) {
     
     lex_shed_whitespace(lex);
 
+    if (lex->input[lex->cursor] == '#') {
+        while (lex->input[lex->cursor] != '\n')
+            lex->cursor++;
+    }
+
     Token next = {
         .type = TOKEN_WORD,
         .value = lex->input + lex->cursor
@@ -117,6 +122,20 @@ Token next_token(Lexer* lex) {
         if (lex->input[lex->cursor] == '&' || lex->input[lex->cursor] == '(' || lex->input[lex->cursor] == ')' ||  lex->input[lex->cursor] == ';' ||  lex->input[lex->cursor] == '|'
                 ||  lex->input[lex->cursor] == '<' || lex->input[lex->cursor] == '>')
             break;
+        
+        if (lex->input[lex->cursor] == '\\')
+            lex->cursor++;
+        else if (lex->input[lex->cursor] == '\'') {
+            next.type = TOKEN_SQUOTE;
+            while (lex->cursor < lex->input_size && lex->input[lex->cursor] != '\'')
+                lex->cursor++;
+            // syntax error if lex->curor == lex->input_size here
+        } else if (lex->input[lex->cursor] == '\"') {
+            next.type = TOKEN_DQUOTE;
+            while (lex->cursor < lex->input_size && lex->input[lex->cursor] != '\"')
+                lex->cursor++;
+        }
+
         lex->cursor++;
     } 
 
