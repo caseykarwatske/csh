@@ -2,7 +2,8 @@
 
 typedef enum {
     TOKEN_END,
-    TOKEN_WORD,
+    TOKEN,
+    TOKEN_IO_NUMBER,
 
     // single character operators
     TOKEN_ASYNC, TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_SEQ, TOKEN_PIPE,

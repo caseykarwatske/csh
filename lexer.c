@@ -1,3 +1,5 @@
+#include <stdbool.h>
+
 #include "lexer.h"
 
 Lexer init_lexer(const char* input, size_t input_size) {
@@ -29,7 +31,7 @@ Token next_token(Lexer* lex) {
     }
 
     Token next = {
-        .type = TOKEN_WORD,
+        .type = TOKEN,
         .value = lex->input + lex->cursor
     };
 
@@ -118,29 +120,38 @@ Token next_token(Lexer* lex) {
             return next;
     }
 
+    bool isFd = true;
     while (lex->cursor < lex->input_size && !isblank(lex->input[lex->cursor])) {
         if (lex->input[lex->cursor] == '&' || lex->input[lex->cursor] == '(' || lex->input[lex->cursor] == ')' ||  lex->input[lex->cursor] == ';' ||  lex->input[lex->cursor] == '|'
                 ||  lex->input[lex->cursor] == '<' || lex->input[lex->cursor] == '>')
             break;
+
+        if (!isdigit(lex->input[lex->cursor]))
+            isFd = false;
         
-        if (lex->input[lex->cursor] == '\\')
+        if (lex->input[lex->cursor] == '\\') {
             lex->cursor++;
+            isFd = false;
+        }
         else if (lex->input[lex->cursor] == '\'') {
-            next.type = TOKEN_SQUOTE;
             while (lex->cursor < lex->input_size && lex->input[lex->cursor] != '\'')
                 lex->cursor++;
+            isFd = false;
             // syntax error if lex->curor == lex->input_size here
         } else if (lex->input[lex->cursor] == '\"') {
-            next.type = TOKEN_DQUOTE;
             while (lex->cursor < lex->input_size && lex->input[lex->cursor] != '\"') {
                 if (lex->input[lex->cursor] == '\\' && lex->input[lex->cursor] == '"')
                     lex->cursor++;
                 lex->cursor++;
             }
+            isFd = false;
         }
 
         lex->cursor++;
     } 
+
+    if (isFd && (lex->input[lex->cursor] == '>' || lex->input[lex->cursor] == '<'))
+        next.type = TOKEN_IO_NUMBER;
 
     next.run = lex->cursor - run_start;
 
